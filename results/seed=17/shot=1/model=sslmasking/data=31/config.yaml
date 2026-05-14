@@ -1,0 +1,22 @@
+modelname: sslmasking
+params:
+  activation: relu
+  depth: 2
+  dropout: 0.1
+  ft_epochs: 100
+  ft_learning_rate: 0.001
+  ft_lr_scheduler: true
+  ft_weight_decay: 1.0e-05
+  k: 1
+  le_epochs: 100
+  le_learning_rate: 0.01
+  le_lr_scheduler: true
+  le_weight_decay: 0.0
+  normalization: batchnorm
+  optimizer: Adam
+  ssl_epochs: 1000
+  ssl_learning_rate: 0.001
+  ssl_lr_scheduler: false
+  ssl_weight_decay: 0.0
+  transform: masking
+  width: 256

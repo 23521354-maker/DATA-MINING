@@ -1,0 +1,5 @@
+modelname: xgboost
+params:
+  eta: 0.001
+  max_depth: 10
+  n_estimators: 2000

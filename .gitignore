@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.log
+*.zip
+aggregate_results_backup_*.csv
+aggregate_results_temp*.csv
+TASK_COMPLETE.txt
+experiment_summary.json
+scarf-history/
+archive/
+.vscode/
+.DS_Store
