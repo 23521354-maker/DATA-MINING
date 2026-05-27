@@ -144,7 +144,7 @@ def saveresults(modelname, savepath, train_preds, test_preds, train_prob, test_p
                 pickle.dump(train_prob, f)
             with open(os.path.join(savepath, "test_probs.npy"), "wb") as f:
                 pickle.dump(test_prob, f)
-    elif modelname in ["stunt", "tabpfn"]:
+    elif modelname in ["stunt", "tabpfn", "tabpfnv2"]:
         np.save(os.path.join(savepath, "train_preds.npy"), train_preds)
         np.save(os.path.join(savepath, "test_preds.npy"), test_preds)
     else:

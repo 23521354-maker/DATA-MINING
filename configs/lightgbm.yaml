@@ -3,3 +3,4 @@ params:
     n_estimators: 2000
     max_depth: 10
     learning_rate: 0.001
+    min_child_samples: 1

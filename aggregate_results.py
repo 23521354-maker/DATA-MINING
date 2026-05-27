@@ -35,6 +35,26 @@ DATASETS = {
     1488: "Parkinsons",
 }
 
+# Canonical model list — display order and filter for output
+MODEL_ORDER = [
+    "sslrq",        # CL+Range-limited Sampling
+    "sslshuffling", # CL+Range-limited Shuffling
+    "sslmasking",   # CL+Masking
+    "xgboost",
+    "lightgbm",
+    "mlp",
+    "stunt",
+]
+MODEL_DISPLAY = {
+    "sslrq":        "CL+Range-limited Sampling",
+    "sslshuffling": "CL+Range-limited Shuffling",
+    "sslmasking":   "CL+Masking",
+    "xgboost":      "XGBoost",
+    "lightgbm":     "LightGBM",
+    "mlp":          "MLP",
+    "stunt":        "STUNT",
+}
+
 def parse_performance_file(filepath):
     """Parse performance.npy file and extract test metrics."""
     try:
@@ -57,7 +77,8 @@ def parse_performance_file(filepath):
             # Handle different result formats
             if isinstance(test_score, (list, tuple, np.ndarray)):
                 if len(test_score) >= 2:
-                    return float(test_score[0]), float(test_score[1])
+                    auroc = test_score[1]
+                    return float(test_score[0]), (float(auroc) if auroc is not None else 0.0)
                 elif len(test_score) == 1:
                     return float(test_score[0]), 0.0
             return float(test_score), 0.0
@@ -170,21 +191,26 @@ def save_results(df):
     print(f"\n{'='*120}")
     print(f"Aggregated Results Summary")
     print(f"{'='*120}\n")
-    
-    # Display summary by dataset
-    for dataset_id in sorted(df["dataset_id"].unique(), key=lambda v: str(v)):
+
+    # Filter to canonical model list only, then display in MODEL_ORDER
+    df_display = df[df["model"].isin(MODEL_ORDER)].copy()
+    model_rank = {m: i for i, m in enumerate(MODEL_ORDER)}
+    df_display["_rank"] = df_display["model"].map(model_rank)
+    df_display = df_display.sort_values(["dataset_id", "shot", "_rank"])
+
+    for dataset_id in sorted(df_display["dataset_id"].unique(), key=lambda v: str(v)):
         dataset_name = DATASETS.get(dataset_id, f"Dataset_{dataset_id}")
         print(f"\n--- Dataset {dataset_id}: {dataset_name} ---\n")
-        
-        subset = df[df["dataset_id"] == dataset_id]
-        
-        # Display in readable format
+
+        subset = df_display[df_display["dataset_id"] == dataset_id]
+
         for shot in sorted(subset["shot"].unique()):
             print(f"  Shot={shot}:")
-            shot_data = subset[subset["shot"] == shot]
-            
+            shot_data = subset[subset["shot"] == shot].sort_values("_rank")
+
             for _, row in shot_data.iterrows():
-                print(f"    {row['model']:15s} | "
+                display_name = MODEL_DISPLAY.get(row["model"], row["model"])
+                print(f"    {row['model']:15s} ({display_name:30s}) | "
                       f"Acc: {row['acc_mean']:.3f}±{row['acc_std']:.3f} | "
                       f"AUC: {row['auroc_mean']:.3f}±{row['auroc_std']:.3f} | "
                       f"({int(row['num_runs'])} runs)")

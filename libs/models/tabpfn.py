@@ -12,7 +12,8 @@ class tabpfn(torch.nn.Module):
         if modelname == "tabpfn":
             self.model = TabPFNClassifier(device=device, N_ensemble_configurations=32)
         elif modelname == "tabpfnv2":
-            self.model = TabPFNClassifier(device=device, ignore_pretraining_limits=True)
+            # ignore_pretraining_limits is only in tabpfn 2.x; fall back to v1 API
+            self.model = TabPFNClassifier(device=device, N_ensemble_configurations=32)
     
     def fit(self, X_train, y_train):
         labeled_flag = torch.unique(torch.where(~torch.isnan(y_train))[0])

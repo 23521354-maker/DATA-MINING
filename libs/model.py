@@ -1,12 +1,15 @@
 """Model registry — `get_model(name, kwargs)` map tên config → instance class.
 
-Trong đồ án này chỉ dùng 3 entry quan trọng:
-    - "xgboost"         : tree boosting baseline (libs.models.tree.simple_baseline)
-    - "sslmasking"      : SCARF + Masking transform (CL+Masking baseline)
-    - "sslbinshuffling" : SCARF + BinShuffling transform (CL+Range-limited Shuffling)
+7 model chính dùng trong đồ án:
+    - "sslrq"          : SCARF + RandQuant transform (CL+Range-limited Sampling)
+    - "sslshuffling"   : SCARF + Shuffling transform (CL+Range-limited Shuffling)
+    - "sslmasking"     : SCARF + Masking transform (CL+Masking)
+    - "xgboost"        : tree boosting baseline
+    - "lightgbm"       : gradient boosting baseline
+    - "mlp"            : MLP baseline
+    - "stunt"          : STUNT few-shot baseline
 
-Các entry còn lại (ae, vime, subtab, stunt, ict, meanteacher, ...) là các baseline khác
-của paper FeSTa nhưng KHÔNG dùng trong đồ án.
+Các entry còn lại là baseline khác của paper FeSTa nhưng không dùng trong đồ án.
 """
 
 from libs.transform import *

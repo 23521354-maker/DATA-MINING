@@ -236,7 +236,7 @@ class stuntdataset(object):
                     else:
                         col = np.random.choice(range(min_col, max_col), 1, replace=False)[0]
                     task_idx = np.random.choice([i for i in range(x.shape[1])], col, replace=False)
-                    masked_x = torch.tensor(x[:, task_idx], dtype=torch.float32).to('cuda') ## randomly selected subset of full columns
+                    masked_x = torch.tensor(x[:, task_idx], dtype=torch.float32).to('cpu') ## randomly selected subset of full columns
 
                     centroids, cluster_assignments = kmeans_pytorch(masked_x, num_way, num_iters=20) ## implement clustering
 
@@ -409,14 +409,15 @@ class stunt(torch.nn.Module):
                     best = val_acc
     
     def evaluate(self, train_x, train_y, test_x, test_y):
-        
+        from sklearn.metrics import roc_auc_score
+
         output_size = 2 if self.tasktype == "binclass" else train_y.size(1)
         if self.tasktype == "multiclass":
             train_y = torch.argmax(train_y, dim=1)
             test_y = torch.argmax(test_y, dim=1)
-        
+
         train_idx = torch.unique(torch.where(~torch.isnan(train_y))[0])
-        
+
         few_train = self.model(torch.tensor(train_x[train_idx].to(self.device)).float())
         support_x = few_train.cpu().detach().numpy()
         support_y = train_y[train_idx].cpu().detach().numpy()
@@ -424,20 +425,28 @@ class stunt(torch.nn.Module):
         query_x = few_test.cpu().detach().numpy()
         query_y = test_y.cpu().detach().numpy()
 
-        def get_accuracy(prototypes, embeddings, targets):
-
-            sq_distances = torch.sum((prototypes.unsqueeze(1)
-                - embeddings.unsqueeze(2)) ** 2, dim=-1)
-            _, predictions = torch.min(sq_distances, dim=-1)
-            return torch.mean(predictions.eq(targets).float()).item()
-
         train_x = torch.tensor(support_x.astype(np.float32)).unsqueeze(0)
         train_y = torch.tensor(support_y.astype(np.int64)).unsqueeze(0).type(torch.LongTensor)
         val_x = torch.tensor(query_x.astype(np.float32)).unsqueeze(0)
         val_y = torch.tensor(query_y.astype(np.int64)).unsqueeze(0).type(torch.LongTensor)
-        
+
         prototypes = get_prototypes(train_x, train_y, output_size)
-        acc = get_accuracy(prototypes, val_x, val_y)
-        
-        return acc       
+
+        # sq_distances: (1, n_query, n_classes)
+        sq_distances = torch.sum((prototypes.unsqueeze(1) - val_x.unsqueeze(2)) ** 2, dim=-1)
+        _, predictions = torch.min(sq_distances, dim=-1)
+        acc = torch.mean(predictions.eq(val_y).float()).item()
+
+        # Softmax of negative distances → class probabilities for AUROC
+        proba = torch.softmax(-sq_distances[0], dim=-1).detach().numpy()  # (n_query, n_classes)
+        labels = val_y[0].numpy()
+        try:
+            if self.tasktype == "binclass":
+                auroc = roc_auc_score(labels, proba[:, 1])
+            else:
+                auroc = roc_auc_score(labels, proba, multi_class='ovr')
+        except Exception:
+            auroc = 0.0
+
+        return acc, auroc
         

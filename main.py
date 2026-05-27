@@ -156,11 +156,6 @@ def main():
         elif modelname == "stunt":
             train_score = model.evaluate(X_train, y_train, X_train, y_train)
             test_score = model.evaluate(X_train, y_train, X_test, y_test)
-        elif (modelname in ["tabpfn"]) and (train_preds is not None):
-            train_score = evaluate(train_preds[labeled_idx], y_train[labeled_idx], train_prob[labeled_idx], tasktype=tasktype, y_std=dataset.y_std, tabpfn=True)
-            test_score = evaluate(test_preds, y_test, test_prob, tasktype=tasktype, y_std=dataset.y_std, tabpfn=True)
-        elif (modelname == "tabpfn"): ## not applicable datasets
-            train_score = [0., 0.]; test_score = [0., 0.]
         else:
             train_score = evaluate(train_preds[labeled_idx], y_train[labeled_idx], train_prob[labeled_idx], tasktype=tasktype, y_std=dataset.y_std)
             test_score = evaluate(test_preds, y_test, test_prob, tasktype=tasktype, y_std=dataset.y_std)
